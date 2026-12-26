@@ -1,6 +1,8 @@
 name: senvend
 
-# Gestartet vom Cloudflare-Cron (workflow_dispatch, alle 5 Minuten); der GitHub-Zeitplan ist nur die Reserve.
+# Ein Lauf sammelt ca. 55 Minuten lang alle 5 Minuten und startet danach den nächsten Lauf selbst (workflow_dispatch mit dem
+# Lauf-Token; die Concurrency-Gruppe reiht ihn hinter diesen ein, es gibt keine Lücke). Der GitHub-Zeitplan startet die Kette neu,
+# falls sie je abreißt; der Cloudflare-Cron kann optional zusätzlich per workflow_dispatch anstoßen.
 on:
   workflow_dispatch:
   schedule:
@@ -11,12 +13,13 @@ concurrency:
   group: senvend
   cancel-in-progress: false
 
-permissions: {}
+permissions:
+  actions: write
 
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,8 +31,15 @@ jobs:
       - name: Senvend lesen und senden
         run: node senvend.mjs || true
         env:
+          LOOP_MINUTES: '55'
           SENVEND_EMAIL: ${{ secrets.SENVEND_EMAIL }}
           SENVEND_PASSWORD: ${{ secrets.SENVEND_PASSWORD }}
           SENVEND_BASE: ${{ secrets.SENVEND_BASE }}
           SENVEND_INGEST_URL: ${{ secrets.SENVEND_INGEST_URL }}
           SENVEND_INGEST_TOKEN: ${{ secrets.SENVEND_INGEST_TOKEN }}
+      - name: Nächsten Lauf anstoßen
+        if: always()
+        run: gh workflow run senvend.yml --ref "$GITHUB_REF_NAME" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

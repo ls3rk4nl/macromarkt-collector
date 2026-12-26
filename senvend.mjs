@@ -2,7 +2,7 @@
 // Ereignisse und Dashboard des Automaten und schickt sie an das Backend. Alle Einstellungen kommen aus Umgebungsvariablen
 // (GitHub-Actions-Secrets) oder, lokal, aus Dateien in ~/.macromarkt/ (siehe cfg()). Im Code steht nichts Internes.
 // Es werden ausschließlich Seiten geladen und gelesen; es wird nichts angeklickt außer dem Anmelden.
-//   node senvend.mjs            ein Durchlauf (GitHub Actions, alle 5 Minuten)
+//   node senvend.mjs            ein Durchlauf (mit LOOP_MINUTES=55 eine Schleife alle 5 Minuten, so läuft der GitHub-Workflow)
 //   node senvend.mjs --probe    liest die Seiten und legt sie lokal unter ~/.macromarkt/senvend-probe/ ab (kein Versand)
 //   node senvend.mjs --dry      liest und zeigt nur Anzahlen, kein Versand
 import { chromium } from 'playwright-core';
@@ -131,4 +131,17 @@ async function main() {
   if (payload.error) process.exitCode = 1;
 }
 
-main().catch((err) => { log(`Abbruch: ${err.message}`); process.exitCode = 1; });
+// GitHub-Zeitpläne sind unzuverlässig: Mit LOOP_MINUTES läuft der Collector so lange in einer Schleife (alle LOOP_INTERVAL_SECONDS,
+// Standard 300 s) und der Workflow startet sich danach selbst neu.
+async function loop() {
+  const until = Date.now() + Number(process.env.LOOP_MINUTES || 0) * 60000;
+  const every = Math.max(60, Number(process.env.LOOP_INTERVAL_SECONDS) || 300) * 1000;
+  for (;;) {
+    const start = Date.now();
+    await main().catch((err) => { log(`Abbruch: ${err.message}`); process.exitCode = 1; });
+    if (start + every > until) return;
+    await new Promise((resolve) => setTimeout(resolve, Math.max(0, start + every - Date.now())));
+  }
+}
+
+loop();
