@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+install.sh
+*.txt
+*.log
+senvend-probe/
+github-setup.sh
