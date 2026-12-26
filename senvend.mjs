@@ -1,4 +1,4 @@
-// Senvend-Collector (nur lesend): meldet sich bei my.senvend.com an, liest die Seiten Verkäufe, Bestand, Kassenstand,
+// Senvend-Collector (nur lesend): meldet sich bei my.senvend.com an, liest die Seiten Verkäufe, Bestand, Produktplanung, Kassenstand,
 // Ereignisse und Dashboard des Automaten und schickt sie an das Backend. Alle Einstellungen kommen aus Umgebungsvariablen
 // (GitHub-Actions-Secrets) oder, lokal, aus Dateien in ~/.macromarkt/ (siehe cfg()). Im Code steht nichts Internes.
 // Es werden ausschließlich Seiten geladen und gelesen; es wird nichts angeklickt außer dem Anmelden.
@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const HOME = join(homedir(), '.macromarkt');
-const PAGES = { sales: 'verkaeufe', stock: 'bestand', cash: 'kassenstand', events: 'ereignisse', dashboard: 'dashboard' };
+const PAGES = { sales: 'verkaeufe', stock: 'bestand', cash: 'kassenstand', planogram: 'planogram', events: 'ereignisse', dashboard: 'dashboard' };
 const NAV_TIMEOUT = 45000;
 const args = new Set(process.argv.slice(2));
 
